@@ -9041,3 +9041,17 @@ Check on the flip (dedicated server from the game folder, throwaway user folder)
 `a3708b0c...`, a server with the agent `c5358d4a...` (54 overrides active), the same as a stock server with the pzopt Lua
 folders moved away. So the server and every client agree, vanilla clients included. Test: `tests/pzopt/CoopAgentTest`.
 Clicking Host in the menu was not run here.
+
+## zombie.characters.NetworkPlayerAI (added 2026-11-10, fork, `noDebugShortcuts`, default on)
+
+A multiplayer client launched with -debug runs `checkDebugInput` from `NetworkPlayerAI.update` every update. While the
+left Ctrl key is held for the local player it acts on six keys that are in no key binding and no Lua: A sends the
+`animal add` client command for an Angus bull one square in front of the player (a real server animal, so it stays),
+D sets the player's health to 0, R sends `vehicle repair` for the vehicle the player is in or next to, S resets the
+network AI state, V sends `/addvehicle Base.SportsCar` and Z sends `/createhorde2` for one zombie in front of the
+player. Ctrl+A is also the inventory window's Select All, so an admin who keeps -debug for the Lua console spawned a bull
+every time they selected all their items to move them (reported in this fork, 2026-11-10).
+
+One edit, at the top of `checkDebugInput`: with `Config.noDebugShortcuts` and the overrides enabled it returns at once.
+Everything else in the class is the jar's. It is not an optimization: kept out of the presets and the category masters
+(`CategoryMastersTest`), Multiplayer settings in the menu, applies on the next launch; `false` gives the stock shortcuts.
