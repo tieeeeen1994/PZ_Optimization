@@ -9055,3 +9055,47 @@ every time they selected all their items to move them (reported in this fork, 20
 One edit, at the top of `checkDebugInput`: with `Config.noDebugShortcuts` and the overrides enabled it returns at once.
 Everything else in the class is the jar's. It is not an optimization: kept out of the presets and the category masters
 (`CategoryMastersTest`), Multiplayer settings in the menu, applies on the next launch; `false` gives the stock shortcuts.
+
+## GL 4.5 pass: multi-draw chunk composite and DSA vision cone (2026-11-17, `pzopt.GlModern`)
+
+Two measured keys, both off by default and both off on macOS (GL 4.1): `GlModern.available()` needs GL 4.5, multi-bind
+and shader draw parameters, and it is decided on the render thread (a game-thread call queues a probe drawer once and
+answers no until then). Findings: `docs/findings-gl-modern-2026-11-17.md`.
+
+`FBORenderCell` (`compositeMdi`): where the frame composites the chunk-level textures, a new branch ahead of
+`compositeShaderRun` calls `pzoptCompositeMdi`. That is `FBORenderChunkManager.endFrame`'s non-combined path, but the
+per-chunk `renderInWorldMainThread` is replaced by one record per texture. Each record holds the same screen rectangle,
+chunk depth and colour filters as stock, and stock's `renderX/Y/W/H` and filter records are still written. One generic
+drawer then draws all records. The premultiplied blend, `GL_LEQUAL` depth test and depth writes are set once before it.
+The chunk shader is never started (the drawer's program does the stock composite's two fetches), so the branch is taken
+only while none of the passes that patch that program is on (pixel light, relief, reflections, sun shadows, sway, god
+rays, the sprite filter, AO). The frame's `.on` / `.off` half is added to the `composite` GPU section's name. Once a
+frame, `GlModern.frameMarker` tells the render thread whether the vision cone uses DSA.
+
+`VisibilityPolygon2.Drawer.PolygonData.draw` (`glDsa`): when the frame's marker says DSA, the polygon goes through
+`GlModern.visPolyDraw`. A VAO made once with `glCreateVertexArrays` / `glVertexArrayAttribFormat` holds stock's layout,
+`glNamedBufferSubData` uploads, and the draw is followed by unbinding the VAO. Afterwards the same state is left as
+stock leaves it: attributes 0-2 disabled, no array buffer bound. Its `vispoly` GPU section gets `.on` / `.off` as well.
+Every other method is unchanged (audit: 0 mismatches).
+
+## Project Viewpoint 0.1.7: 30 fps in first person with both mods (2026-11-20, Workshop reports)
+
+Viewpoint 0.1.7 (Workshop 3809306528, pinned to 42.22.2) runs the simulation at a fixed 30 ticks a second in first person and
+has the render thread draw frames between the game's (`viewpoint.FrameBetween`). It draws none while the frame's sprite list
+holds a `GenericDrawer` it does not know, and logs `frames between the game's: none while a frame holds <class>`. Ours were in
+every frame, so the game showed 30 fps (flip, spin route: 29.5 fps presented; after the changes 48.9, Viewpoint's own rate).
+
+- `pzopt.Darkness.frame` (no override): its `FrameState` job is queued only when one of its two switches changes. It was
+  queued every frame at default settings, which is why every player with both mods was hit.
+- `FBORenderCell.renderInternal`: one marked line, `pzopt.WorldPass.drawn()`.
+- `MultiTextureFBO2.render`: `pzopt.WorldPass.take()` once per call; the jobs queued there for our world image
+  (`CapsuleShadow.queueAtlasFlush`, `DynRes.queueDevLoad`, `Upscaler.queueResolve` / `queueCompositeFlush`,
+  `Hdr.queueWorldStats` / `queueGainAlpha`, `GodRays.screenBegin` / `screenEnd`) and the upscaler's branch of the composite quad
+  run only when our world pass drew this frame. Under Viewpoint's renderer (`IsoCell.render` skipped) there is no world of
+  ours to resolve; with `upscaler=taau` + `dynRes` the blockers were `pzopt.Upscaler$Resolver` and `pzopt.Taau$1`.
+
+Runs (flip, both mods, first person through `Viewpoint.View.cycle()` from a test Lua mod): `vp17-opt-fp2` (before) /
+`vp17-opt-fp3` (defaults), `vp17-enh-1` / `vp17-enh-2` (the flip's Enhancements), `vp17-iso-fsr` (isometric, `upscaler=fsr1`:
+picture unchanged). Not covered: HDR on an HDR screen and the Mac were not run; the performance overlay's texture job
+(4 Hz while the overlay is shown) and the `gpuSections` dev markers are still queued. Our overlay counts only the frames the
+game hands over, so it reads ~30 fps in Viewpoint's first person.
