@@ -10,8 +10,9 @@ move into PZ Optimization one pull request at a time; multiplayer and game fixes
 
 - **Loading screen freeze** (`pzopt.LuaZombie.frameStart`): pull request
   [#165](https://github.com/xD3I/PZ_Optimization/pull/165), branch `loading-freeze`. Waiting for review.
-- **An added craft ingredient is tested twice** (`CraftRecipeData.InputScriptData`): branch `craft-add-input`, pushed,
-  pull request not opened yet. Zomboid Fixes patch: `CraftAddInputOnce`.
+- **An added craft ingredient is tested twice** (`CraftRecipeData.InputScriptData`): pull request
+  [#166](https://github.com/xD3I/PZ_Optimization/pull/166), branch `craft-add-input`. Waiting for review. Zomboid Fixes
+  patch: `CraftAddInputOnce`.
 
 ## Still to write
 
@@ -40,7 +41,8 @@ move into PZ Optimization one pull request at a time; multiplayer and game fixes
 - `scripts/build.sh` must end with 0 mismatches in the bytecode audit; then `scripts/test.sh`.
 - The build rewrites `src/lua/client/pzopt/pzopt_optimizations_dates.lua`: put it back before committing.
 - A loop item needs an entry in `LoopAb` (id, name, and `EXACT` if it is exact); the counts in `LoopExactTest`, the `loops`
-  comment in `Config` and the options screen's text follow.
+  comment in `Config` and the options screen's text follow. The newest round's test says which id is the last one
+  (`LoopAb.count()`): move that check to the new round's test.
 
 ## After the maintainer merges one
 
