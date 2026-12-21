@@ -11,8 +11,19 @@ move into PZ Optimization one pull request at a time; multiplayer and game fixes
 - **Loading screen freeze** (`pzopt.LuaZombie.frameStart`): pull request
   [#165](https://github.com/xD3I/PZ_Optimization/pull/165), branch `loading-freeze`. Waiting for review.
 - **An added craft ingredient is tested twice** (`CraftRecipeData.InputScriptData`): pull request
-  [#166](https://github.com/xD3I/PZ_Optimization/pull/166), branch `craft-add-input`. Waiting for review. Zomboid Fixes
-  patch: `CraftAddInputOnce`.
+  [#166](https://github.com/xD3I/PZ_Optimization/pull/166), branch `craft-add-input`, a draft since 2026-12-21. Zomboid
+  Fixes patch: `CraftAddInputOnce`.
+
+## Open on what is sent
+
+- #166, before it is marked ready for review: its description still says "RESULT PENDING" for the full test run. The result:
+  `scripts/test.sh` passes except `GcChoiceTest` (it expects a 4096 MB heap; the WSL machine it ran on has 6 GB of RAM, and
+  the heap is clamped to half). The first run also failed `LoopRoundTwelveTest`, which said K26 is the last id; fixed in the
+  branch.
+- #166 has no check run in the game (`devLoopCheck` while crafting a queued batch), only the unit test. Do one if the
+  maintainer asks before the item stays in `exact`.
+- #165 and #166 are not played in the game from these branches; the same two edits have run from Zomboid Fixes' agent.
+- Issue #160: a line that links #165 and #166.
 
 ## Still to write
 
