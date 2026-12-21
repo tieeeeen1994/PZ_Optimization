@@ -13,6 +13,18 @@ move into PZ Optimization one pull request at a time; multiplayer and game fixes
 - **An added craft ingredient is tested twice** (`CraftRecipeData.InputScriptData`): pull request
   [#166](https://github.com/xD3I/PZ_Optimization/pull/166), branch `craft-add-input`, ready for review since 2026-12-21
   (its description has the full `scripts/test.sh` result). Zomboid Fixes patch: `CraftAddInputOnce`.
+- **Recipe cache that only grows** (`HandcraftLogic`, new override): pull request
+  [#168](https://github.com/xD3I/PZ_Optimization/pull/168), branch `recipe-cache`, loop item Z2, opened 2026-12-21 (before
+  the review of #165 / #166: the user's call). Zomboid Fixes patch: `HandcraftRecipeCacheLeak`.
+- **Queued amount per item** (`CraftRecipeManager.itemGetQueuedAmount`, `pzopt.QueuedAmount`): pull request
+  [#169](https://github.com/xD3I/PZ_Optimization/pull/169), branch `queued-amount`, loop item Z3, opened 2026-12-21. Zomboid
+  Fixes patch: `CraftQueuedAmount` (both patches).
+
+#166, #168 and #169 each have a "Conflicts" section (from `git merge-tree` between the branches): `LoopAb` (all take index
+245), `docs/override-edits.md` (all append), the `LoopRoundTwelveTest` line (#166 against the other two),
+`pzopt_optimizations_classes.lua` (#168 against #169, build output), and the exact counts, which merge without a conflict
+but stay 241 where they must become 242 / 243 (`LoopExactTest` fails). Whichever is merged first, rebase the others onto it,
+renumber (next index 246), raise the counts, rebuild, run `scripts/test.sh`, force-push the branch.
 
 Issue #160 lists both as cross-references (each pull request names #160), so no separate comment was posted. On
 2026-12-21 upstream was 3 commits past both branches (GPU sections, menu dates), none touching their files: they still
@@ -28,16 +40,14 @@ merge clean. No review on either yet.
 
 ## Next, in order
 
-1. Wait for the maintainer's review of #165 and #166 before sending more; change what he asks for on the same branches
+1. Wait for the maintainer's review of #165, #166, #168 and #169; change what he asks for on the same branches
    (`git fetch upstream` and rebase first if upstream has moved past them).
-2. Then send `recipe-cache`, then `queued-amount` ("Written, not sent"), one at a time: rebase, renumber, pull request.
-   Nothing is left under "Still to write".
+2. After each merge, rebase the remaining round-13 branches as above.
 
-## Written, not sent
+## Details of #168 and #169
 
 - **Recipe cache that only grows** (Zomboid Fixes patch `HandcraftRecipeCacheLeak`): branch `recipe-cache` (from
-  `upstream/master` 62155e89), commit 7e59418e, loop item **Z2** (index 245), in `exact`. Pushed to the fork 2026-12-21 as a copy; no pull
-  request yet: it waits for the review of #165 and #166 (point 1 under "Next").
+  `upstream/master` 62155e89), commit 7e59418e, loop item **Z2** (index 245), in `exact`: pull request #168.
   - New override `HandcraftLogic` (Vineflower of 42.23.0, added to `OVERRIDES` in `scripts/build.sh` and
     `scripts/regen-overrides.sh`). `rebuildCachedRecipeInfo` also clears the base class's `cachedRecipeInfos` where it clears
     its own. The base map is left alone (`getCachedRecipeInfo` reads it); dropped entries go to the garbage collector, not
@@ -55,8 +65,7 @@ merge clean. No review on either yet.
     note, `LoopAb.EXACT`), the same `LoopAb` id slot (245) and the `LoopRoundTwelveTest` line. Whichever is merged second:
     rebase, Z2 takes the next index, the counts go to 242.
 - **Queued amount per item** (Zomboid Fixes patch `CraftQueuedAmount`): branch `queued-amount` (from `upstream/master`
-  62155e89), commit 0a235e83, loop item **Z3** (index 245), in `exact`. Pushed to the fork 2026-12-21 as a copy; no pull
-  request yet (after `recipe-cache`).
+  62155e89), commit 0a235e83, loop item **Z3** (index 245), in `exact`: pull request #169.
   - `pzopt.QueuedAmount` (port of `zfix.rt.QueuedAmount`, 42.23 only: the consume-from-item script's amount): the queue read
     once per state (table, size, first and last action, current action, `craftStarted`) into item -> reserving input lines,
     summed with the game's arithmetic in the game's order. Hook at the top of `CraftRecipeManager.itemGetQueuedAmount` (the
@@ -68,7 +77,7 @@ merge clean. No review on either yet.
     a ratio, inside and outside the scope: 43200 answers, 0 different. Broken on purpose (`craftStarted` dropped from the
     state): 330 different, fails.
   - Checked 2026-12-21: build 0 mismatches; `LoopQueuedAmountTest`, `LoopExactTest`, `LoopRoundTwelveTest` pass. Full
-    `scripts/test.sh`: running. Not played in the game: a queued batch craft with `devLoopCheck=true` would compare every
+    `scripts/test.sh` in WSL: every test passes, `GcChoiceTest` too. Not played in the game: a queued batch craft with `devLoopCheck=true` would compare every
     call in play.
   - Same round-13 conflicts as above (id slot 245, the counts, the `LoopRoundTwelveTest` line), with #166 and `recipe-cache`.
   - After the maintainer merges it, Zomboid Fixes' `CraftQueuedAmount` (both patches) skips on pzopt's changed code: mark
