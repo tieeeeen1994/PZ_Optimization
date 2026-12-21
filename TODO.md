@@ -36,8 +36,8 @@ merge clean. No review on either yet.
 ## Written, not sent
 
 - **Recipe cache that only grows** (Zomboid Fixes patch `HandcraftRecipeCacheLeak`): branch `recipe-cache` (from
-  `upstream/master` 62155e89), commit 7e59418e, loop item **Z2** (index 245), in `exact`. Not pushed: it waits for the review
-  of #165 and #166 (point 1 under "Next").
+  `upstream/master` 62155e89), commit 7e59418e, loop item **Z2** (index 245), in `exact`. Pushed to the fork 2026-12-21 as a copy; no pull
+  request yet: it waits for the review of #165 and #166 (point 1 under "Next").
   - New override `HandcraftLogic` (Vineflower of 42.23.0, added to `OVERRIDES` in `scripts/build.sh` and
     `scripts/regen-overrides.sh`). `rebuildCachedRecipeInfo` also clears the base class's `cachedRecipeInfos` where it clears
     its own. The base map is left alone (`getCachedRecipeInfo` reads it); dropped entries go to the garbage collector, not
@@ -72,8 +72,8 @@ merge clean. No review on either yet.
 
 ## Setting up on another computer
 
-Nothing of this work exists only on one machine: the branches and this file are pushed (`recipe-cache` only once it is
-sent, unless pushed to the fork earlier to keep a copy). A new machine needs:
+Nothing of this work exists only on one machine: the branches (`recipe-cache` too, before its pull request) and this file
+are pushed. A new machine needs:
 
 - A clone of this fork with `upstream` = xD3I/PZ_Optimization (`git remote add upstream ...`, `git fetch upstream`). On
   Windows set `core.autocrlf=false` in the clone before the first checkout, or bash fails on the scripts.
