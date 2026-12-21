@@ -25,12 +25,21 @@ move into PZ Optimization one pull request at a time; multiplayer and game fixes
 - #165 and #166 are not played in the game from these branches; the same two edits have run from Zomboid Fixes' agent.
 - Issue #160: a line that links #165 and #166.
 
+## Next, in order
+
+1. Fill in #166's description and mark it ready (first point below).
+2. Post the line in issue #160 that links #165 and #166.
+3. Wait for the maintainer's review of #165 and #166 before sending more; change what he asks for on the same branches.
+4. Then the two items under "Still to write", one pull request each, the recipe cache first.
+
 ## Still to write
 
 - **Recipe cache that only grows** (Zomboid Fixes patch `HandcraftRecipeCacheLeak`). `HandcraftLogic` shadows
   `BaseCraftingLogic`'s `cachedRecipeInfos`, clears its own empty list and fills the base one through
   `super.createCachedRecipeInfo`, so the base list gains about 670 entries per rebuild and is never cleared. Memory only.
   `HandcraftLogic` is not an override here yet: it has to become one (decompile, bytecode audit), then the edit.
+  How a class becomes an override was not looked at yet: read `scripts/regen-overrides.sh` and the root `CLAUDE.md` first.
+  As a loop item it needs a check mode; the fix clears the base list where the game clears the shadowing one.
 - **Queued amount per item** (Zomboid Fixes patch `CraftQueuedAmount`). `CraftRecipeManager.itemGetQueuedAmount` walks the
   whole Lua action queue and every queued craft's manual inputs per call, and `setManualInputsFor` asks it per ingredient:
   100 to 600 ms frames when a batch of crafts starts. Zomboid Fixes indexes the queue once per state
@@ -45,11 +54,45 @@ move into PZ Optimization one pull request at a time; multiplayer and game fixes
   issue if the maintainer wants it.
 - `CraftInputItems`: PZ Optimization's own loop item B1097 already does it.
 
+## Setting up on another computer
+
+Nothing of this work exists only on one machine: both branches and this file are pushed. A new machine needs:
+
+- A clone of this fork with `upstream` = xD3I/PZ_Optimization (`git remote add upstream ...`, `git fetch upstream`). On
+  Windows set `core.autocrlf=false` in the clone before the first checkout, or bash fails on the scripts.
+- JDK 25 on PATH and `PZ_DIR` = the folder that holds `projectzomboid.jar` of game build 42.23.0; `ZOMBOID` = any scratch
+  folder (the scripts must not write into the real one).
+- Windows: the scripts are Linux ones. In Git Bash `scripts/build.sh` stops at the first `javac` ("Argument list too long"),
+  so build in WSL with a Linux JDK 25; call `wsl` from PowerShell, Git Bash rewrites `/mnt/c/...` arguments.
+  Not tried on macOS yet.
+- No commit here carries a `Co-Authored-By` line and no pull request text a "Generated with" line.
+
+Times in WSL on a Windows drive: `scripts/build.sh` 8 to 13 minutes, `scripts/test.sh` about 33 minutes.
+
+One test without the whole suite (after a build; from the repository root):
+
+    javac --release 25 -nowarn -cp "build/classes:build/classes/pzopt/overrides:$PZ_DIR/projectzomboid.jar" -d build/tests \
+      tests/pzopt/Check.java tests/pzopt/LoopWorld.java tests/pzopt/LoopRoundThirteenTest.java
+    java -javaagent:build/classes/pzopt/agent/pzopt-agent.jar -XX:-OmitStackTraceInFastThrow \
+      --add-exports=java.base/jdk.internal.misc=ALL-UNNAMED -Dpzopt.dev=true -Dpzopt.repo="$PWD" \
+      -Dpzopt.userOptionsFile=build/tests/no-user-options.ini \
+      -cp "build/tests:build/classes:$PZ_DIR/projectzomboid.jar:build/classes/pzopt/overrides" pzopt.LoopRoundThirteenTest
+
+One override recompiled for a quick test run (the bytecode audit still needs `scripts/build.sh` before a push):
+
+    javac --release 25 -nowarn -Xlint:-options -parameters -g \
+      -cp "build/classes:build/classes/pzopt/overrides:$PZ_DIR/projectzomboid.jar" -d build/classes/pzopt/overrides <file>
+
+A class of `src/pzopt` alone goes to `-d build/classes` the same way.
+
 ## For each pull request
 
 - Branch from `upstream/master`. Every changed line of an override gets its `// pzopt:` marker, the edit goes into
   `docs/override-edits.md` in prose, a test goes into `tests/pzopt`.
 - `scripts/build.sh` must end with 0 mismatches in the bytecode audit; then `scripts/test.sh`.
+  `GcChoiceTest` fails on a machine with little RAM (it expects a 4096 MB heap, the heap is clamped to half the RAM): not ours.
+- Check a new test by breaking the edit on purpose once: it has to fail.
+- `git fetch upstream` first; a branch that upstream has moved past is rebased before the push.
 - The build rewrites `src/lua/client/pzopt/pzopt_optimizations_dates.lua`: put it back before committing.
 - A loop item needs an entry in `LoopAb` (id, name, and `EXACT` if it is exact); the counts in `LoopExactTest`, the `loops`
   comment in `Config` and the options screen's text follow. The newest round's test says which id is the last one
@@ -60,6 +103,7 @@ move into PZ Optimization one pull request at a time; multiplayer and game fixes
 - In Zomboid Fixes, mark the matching patch as fixed for that PZ Optimization build (its `fixed:` fingerprint), run
   `java/check-pzopt.sh` against the new release, then ship a Zomboid Fixes release.
 - Remove the entry from this file.
+- This fork's `master`: bring it up to upstream's (GitHub's "Sync fork", or a merge of `upstream/master`); this file stays.
 
 ## Found on the way, not reported yet
 
