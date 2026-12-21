@@ -11,26 +11,26 @@ move into PZ Optimization one pull request at a time; multiplayer and game fixes
 - **Loading screen freeze** (`pzopt.LuaZombie.frameStart`): pull request
   [#165](https://github.com/xD3I/PZ_Optimization/pull/165), branch `loading-freeze`. Waiting for review.
 - **An added craft ingredient is tested twice** (`CraftRecipeData.InputScriptData`): pull request
-  [#166](https://github.com/xD3I/PZ_Optimization/pull/166), branch `craft-add-input`, a draft since 2026-12-21. Zomboid
-  Fixes patch: `CraftAddInputOnce`.
+  [#166](https://github.com/xD3I/PZ_Optimization/pull/166), branch `craft-add-input`, ready for review since 2026-12-21
+  (its description has the full `scripts/test.sh` result). Zomboid Fixes patch: `CraftAddInputOnce`.
+
+Issue #160 lists both as cross-references (each pull request names #160), so no separate comment was posted. On
+2026-12-21 upstream was 3 commits past both branches (GPU sections, menu dates), none touching their files: they still
+merge clean. No review on either yet.
 
 ## Open on what is sent
 
-- #166, before it is marked ready for review: its description still says "RESULT PENDING" for the full test run. The result:
-  `scripts/test.sh` passes except `GcChoiceTest` (it expects a 4096 MB heap; the WSL machine it ran on has 6 GB of RAM, and
-  the heap is clamped to half). The first run also failed `LoopRoundTwelveTest`, which said K26 is the last id; fixed in the
-  branch.
 - #166 has no check run in the game (`devLoopCheck` while crafting a queued batch), only the unit test. Do one if the
   maintainer asks before the item stays in `exact`.
 - #165 and #166 are not played in the game from these branches; the same two edits have run from Zomboid Fixes' agent.
-- Issue #160: a line that links #165 and #166.
+- `GcChoiceTest` failed only because the old WSL machine had 6 GB of RAM. The Windows PC's WSL has 15 GB: a full
+  `scripts/test.sh` there should pass it, if the maintainer asks for a clean run.
 
 ## Next, in order
 
-1. Fill in #166's description and mark it ready (first point below).
-2. Post the line in issue #160 that links #165 and #166.
-3. Wait for the maintainer's review of #165 and #166 before sending more; change what he asks for on the same branches.
-4. Then the two items under "Still to write", one pull request each, the recipe cache first.
+1. Wait for the maintainer's review of #165 and #166 before sending more; change what he asks for on the same branches
+   (`git fetch upstream` and rebase first if upstream has moved past them).
+2. Then the two items under "Still to write", one pull request each, the recipe cache first.
 
 ## Still to write
 
@@ -61,7 +61,9 @@ Nothing of this work exists only on one machine: both branches and this file are
 - A clone of this fork with `upstream` = xD3I/PZ_Optimization (`git remote add upstream ...`, `git fetch upstream`). On
   Windows set `core.autocrlf=false` in the clone before the first checkout, or bash fails on the scripts.
 - JDK 25 on PATH and `PZ_DIR` = the folder that holds `projectzomboid.jar` of game build 42.23.0; `ZOMBOID` = any scratch
-  folder (the scripts must not write into the real one).
+  folder (the scripts must not write into the real one). On the Windows PC (clone `D:\PZ_Optimization`, set up
+  2026-12-21) `local/wsl-env.sh` (kept out of git by `.git/info/exclude`) sets all three: the Linux JDK in the modding hub
+  (`D:\Zomboid\tools\linux`) and the hub's `42.23` jar. In WSL: `cd /mnt/d/PZ_Optimization && source local/wsl-env.sh`.
 - Windows: the scripts are Linux ones. In Git Bash `scripts/build.sh` stops at the first `javac` ("Argument list too long"),
   so build in WSL with a Linux JDK 25; call `wsl` from PowerShell, Git Bash rewrites `/mnt/c/...` arguments.
   Not tried on macOS yet.
