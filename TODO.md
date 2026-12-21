@@ -30,8 +30,8 @@ merge clean. No review on either yet.
 
 1. Wait for the maintainer's review of #165 and #166 before sending more; change what he asks for on the same branches
    (`git fetch upstream` and rebase first if upstream has moved past them).
-2. Then send `recipe-cache` ("Written, not sent": rebase, push, pull request), then write the queued amount, the last
-   item under "Still to write".
+2. Then send `recipe-cache`, then `queued-amount` ("Written, not sent"), one at a time: rebase, renumber, pull request.
+   Nothing is left under "Still to write".
 
 ## Written, not sent
 
@@ -49,19 +49,34 @@ merge clean. No review on either yet.
     broken-on-purpose check). `LoopRoundTwelveTest` now checks `count() > I_K26` (as #166 does).
   - `docs/override-edits.md` entry, `pzopt_optimizations_classes.lua` regenerated (HandcraftLogic under `loops`), counts 241.
   - Checked 2026-12-21 on the Windows PC: `scripts/build.sh` in WSL 6 min, bytecode audit 0 mismatches; the three loop tests
-    pass. Full `scripts/test.sh`: running (result in `local/test.log`, not committed). Not played in the game.
+    pass. Full `scripts/test.sh` in WSL (30 min): every test passes, `GcChoiceTest` too (15 GB in WSL here). Not played in
+    the game.
   - Conflicts with #166 by design: both are round 13 and change the same count lines (`LoopExactTest`, `Config`, the options
     note, `LoopAb.EXACT`), the same `LoopAb` id slot (245) and the `LoopRoundTwelveTest` line. Whichever is merged second:
     rebase, Z2 takes the next index, the counts go to 242.
+- **Queued amount per item** (Zomboid Fixes patch `CraftQueuedAmount`): branch `queued-amount` (from `upstream/master`
+  62155e89), commit 0a235e83, loop item **Z3** (index 245), in `exact`. Pushed to the fork 2026-12-21 as a copy; no pull
+  request yet (after `recipe-cache`).
+  - `pzopt.QueuedAmount` (port of `zfix.rt.QueuedAmount`, 42.23 only: the consume-from-item script's amount): the queue read
+    once per state (table, size, first and last action, current action, `craftStarted`) into item -> reserving input lines,
+    summed with the game's arithmetic in the game's order. Hook at the top of `CraftRecipeManager.itemGetQueuedAmount` (the
+    game's walk below it unchanged). `CraftRecipeData.setManualInputsFor` wraps the game's body, moved unchanged into
+    `pzoptSetManualInputsFor`, in `QueuedAmount.enter` / `exit`: each item's answer kept for that call.
+  - Check mode: with `devLoopCheck` every call also runs the game's walk (`QueuedAmount.inStock` lets it past the hook) and
+    compares.
+  - Test `LoopQueuedAmountTest`: 300 random queues changed between questions the ways the game changes them, with and without
+    a ratio, inside and outside the scope: 43200 answers, 0 different. Broken on purpose (`craftStarted` dropped from the
+    state): 330 different, fails.
+  - Checked 2026-12-21: build 0 mismatches; `LoopQueuedAmountTest`, `LoopExactTest`, `LoopRoundTwelveTest` pass. Full
+    `scripts/test.sh`: running. Not played in the game: a queued batch craft with `devLoopCheck=true` would compare every
+    call in play.
+  - Same round-13 conflicts as above (id slot 245, the counts, the `LoopRoundTwelveTest` line), with #166 and `recipe-cache`.
+  - After the maintainer merges it, Zomboid Fixes' `CraftQueuedAmount` (both patches) skips on pzopt's changed code: mark
+    it fixed for that build (see "After the maintainer merges one").
 
 ## Still to write
 
-- **Queued amount per item** (Zomboid Fixes patch `CraftQueuedAmount`). `CraftRecipeManager.itemGetQueuedAmount` walks the
-  whole Lua action queue and every queued craft's manual inputs per call, and `setManualInputsFor` asks it per ingredient:
-  100 to 600 ms frames when a batch of crafts starts. Zomboid Fixes indexes the queue once per state
-  (`zfix.rt.QueuedAmount`: table, size, first and last action, current action and `craftStarted`) and keeps each item's answer
-  for the length of one `setManualInputsFor`. To port into `src/pzopt` as a loop item with a check mode;
-  `CraftRecipeManager` and `CraftRecipeData` are overrides already.
+Nothing: every optimization planned for a pull request is written.
 
 ## Not planned as a pull request
 
@@ -80,7 +95,8 @@ are pushed. A new machine needs:
 - JDK 25 on PATH and `PZ_DIR` = the folder that holds `projectzomboid.jar` of game build 42.23.0; `ZOMBOID` = any scratch
   folder (the scripts must not write into the real one). On the Windows PC (clone `D:\PZ_Optimization`, set up
   2026-12-21) `local/wsl-env.sh` (kept out of git by `.git/info/exclude`) sets all three: the Linux JDK in the modding hub
-  (`D:\Zomboid\tools\linux`) and the hub's `42.23` jar. In WSL: `cd /mnt/d/PZ_Optimization && source local/wsl-env.sh`.
+  (`D:\Zomboid\tools\linux`) and the hub's `42.23` folder. Some tests read game files beside the jar (`stdlib.lua`,
+  `media/shaders/`): the hub's `42.23` has copies from the game folder (without pzopt's own `pzopt_*` shaders). In WSL: `cd /mnt/d/PZ_Optimization && source local/wsl-env.sh`.
 - Windows: the scripts are Linux ones. In Git Bash `scripts/build.sh` stops at the first `javac` ("Argument list too long"),
   so build in WSL with a Linux JDK 25; call `wsl` from PowerShell, Git Bash rewrites `/mnt/c/...` arguments.
   Not tried on macOS yet.
