@@ -30,16 +30,32 @@ merge clean. No review on either yet.
 
 1. Wait for the maintainer's review of #165 and #166 before sending more; change what he asks for on the same branches
    (`git fetch upstream` and rebase first if upstream has moved past them).
-2. Then the two items under "Still to write", one pull request each, the recipe cache first.
+2. Then send `recipe-cache` ("Written, not sent": rebase, push, pull request), then write the queued amount, the last
+   item under "Still to write".
+
+## Written, not sent
+
+- **Recipe cache that only grows** (Zomboid Fixes patch `HandcraftRecipeCacheLeak`): branch `recipe-cache` (from
+  `upstream/master` 62155e89), commit 7e59418e, loop item **Z2** (index 245), in `exact`. Not pushed: it waits for the review
+  of #165 and #166 (point 1 under "Next").
+  - New override `HandcraftLogic` (Vineflower of 42.23.0, added to `OVERRIDES` in `scripts/build.sh` and
+    `scripts/regen-overrides.sh`). `rebuildCachedRecipeInfo` also clears the base class's `cachedRecipeInfos` where it clears
+    its own. The base map is left alone (`getCachedRecipeInfo` reads it); dropped entries go to the garbage collector, not
+    the base pool, because the map can still answer with some of them.
+  - No `devLoopCheck` mode, against the first plan: the item changes no value anything reads (the base list is read only by
+    `BaseCraftingLogic.rebuildCachedRecipeInfo`, which `HandcraftLogic` never calls). Say so in the pull request.
+  - Test `LoopRecipeCacheTest` (own name: #166 has `LoopRoundThirteenTest`): a `HandcraftLogic` subclass made with
+    `Unsafe.allocateInstance`, 20 rebuilds of 50 recipes: base list 50 with Z2, 1000 without (the "without" half is the
+    broken-on-purpose check). `LoopRoundTwelveTest` now checks `count() > I_K26` (as #166 does).
+  - `docs/override-edits.md` entry, `pzopt_optimizations_classes.lua` regenerated (HandcraftLogic under `loops`), counts 241.
+  - Checked 2026-12-21 on the Windows PC: `scripts/build.sh` in WSL 6 min, bytecode audit 0 mismatches; the three loop tests
+    pass. Full `scripts/test.sh`: running (result in `local/test.log`, not committed). Not played in the game.
+  - Conflicts with #166 by design: both are round 13 and change the same count lines (`LoopExactTest`, `Config`, the options
+    note, `LoopAb.EXACT`), the same `LoopAb` id slot (245) and the `LoopRoundTwelveTest` line. Whichever is merged second:
+    rebase, Z2 takes the next index, the counts go to 242.
 
 ## Still to write
 
-- **Recipe cache that only grows** (Zomboid Fixes patch `HandcraftRecipeCacheLeak`). `HandcraftLogic` shadows
-  `BaseCraftingLogic`'s `cachedRecipeInfos`, clears its own empty list and fills the base one through
-  `super.createCachedRecipeInfo`, so the base list gains about 670 entries per rebuild and is never cleared. Memory only.
-  `HandcraftLogic` is not an override here yet: it has to become one (decompile, bytecode audit), then the edit.
-  How a class becomes an override was not looked at yet: read `scripts/regen-overrides.sh` and the root `CLAUDE.md` first.
-  As a loop item it needs a check mode; the fix clears the base list where the game clears the shadowing one.
 - **Queued amount per item** (Zomboid Fixes patch `CraftQueuedAmount`). `CraftRecipeManager.itemGetQueuedAmount` walks the
   whole Lua action queue and every queued craft's manual inputs per call, and `setManualInputsFor` asks it per ingredient:
   100 to 600 ms frames when a batch of crafts starts. Zomboid Fixes indexes the queue once per state
@@ -56,7 +72,8 @@ merge clean. No review on either yet.
 
 ## Setting up on another computer
 
-Nothing of this work exists only on one machine: both branches and this file are pushed. A new machine needs:
+Nothing of this work exists only on one machine: the branches and this file are pushed (`recipe-cache` only once it is
+sent, unless pushed to the fork earlier to keep a copy). A new machine needs:
 
 - A clone of this fork with `upstream` = xD3I/PZ_Optimization (`git remote add upstream ...`, `git fetch upstream`). On
   Windows set `core.autocrlf=false` in the clone before the first checkout, or bash fails on the scripts.
