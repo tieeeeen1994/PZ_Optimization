@@ -27,8 +27,9 @@ but stay 241 where they must become 242 / 243 (`LoopExactTest` fails). Whichever
 renumber (next index 246), raise the counts, rebuild, run `scripts/test.sh`, force-push the branch.
 
 Issue #160 lists both as cross-references (each pull request names #160), so no separate comment was posted. On
-2026-12-21 upstream was 3 commits past both branches (GPU sections, menu dates), none touching their files: they still
-merge clean. No review on either yet.
+2026-12-22 all four branches were rebased onto upstream 619ae5d1 (release 2585ec6a): upstream's GPU pass appended to
+`docs/override-edits.md`, which conflicted with every branch's own append; both texts kept, code unchanged (`git range-diff`),
+not rebuilt. GitHub shows all four mergeable. No review on any yet.
 
 ## Open on what is sent
 
